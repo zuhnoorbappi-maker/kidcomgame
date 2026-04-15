@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letter Match - Menu</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Nunito', sans-serif;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFF9F0;
+}
+
+/* same vibe as your game */
+.menu-box {
+  text-align: center;
+}
+
+h1 {
+  font-family: 'Fredoka One', cursive;
+  font-size: 48px;
+  color: white;
+  padding: 16px 30px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FF6B9D, #FF9A3C, #43C6AC, #4DA8FF);
+  box-shadow: 0 6px 0 #bd2304;
+  margin-bottom: 30px;
+}
+
+/* PLAY BUTTON */
+.play-btn {
+  padding: 18px 50px;
+  font-size: 22px;
+  font-family: 'Fredoka One', cursive;
+  color: white;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+
+  background: linear-gradient(135deg, #00C9A7, #4DA8FF);
+  box-shadow: 0 6px 0 #006f8a;
+
+  transition: transform 0.15s;
+}
+
+.play-btn:hover {
+  transform: scale(1.08);
+}
+body {
+  font-family: 'Nunito', sans-serif;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+
+  background: linear-gradient(
+    120deg,
+    #ff6b9d,
+    #ff9a3c,
+    #ffd93d,
+    #00c9a7,
+    #4da8ff,
+    #c77dff
+  );
+  background-size: 400% 400%;
+  animation: rainbowBG 10s ease infinite;
+}
+
+@keyframes rainbowBG {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+
+body::before,
+body::after {
+  content: "";
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  filter: blur(40px);
+  animation: float 8s ease-in-out infinite;
+  z-index: 0;
+}
+
+body::before {
+  top: 10%;
+  left: 15%;
+  background: #ff6b9d55;
+}
+
+body::after {
+  bottom: 10%;
+  right: 15%;
+  background: #4da8ff55;
+  animation-delay: 2s;
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-30px) scale(1.1); }
+}
+</style>
+</head>
+
+<body>
+  <div class="menu-box">
+    <h1>Letter Match!</h1>
+   
+    <button class="play-btn" onclick="startGame()">▶ Play</button>
+  </div>
+
+<script>
+function startGame() {
+  window.location.href = "game.html"; // goes to your game
+}
+</script>
+
+</body>
+</html>

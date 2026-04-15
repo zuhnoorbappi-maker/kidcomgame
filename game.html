@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letter Match!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  background: #FFF9F0;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, #FFE8F5 0%, transparent 50%),
+    radial-gradient(circle at 80% 10%, #E8F5FF 0%, transparent 45%),
+    radial-gradient(circle at 50% 90%, #E8FFE8 0%, transparent 50%);
+  pointer-events: none;
+}
+#app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(28px, 5vw, 46px);
+  text-align: center; color: #fff;
+  background: linear-gradient(135deg, #FF6B9D, #FF9A3C, #43C6AC, #4DA8FF);
+  border-radius: 20px; padding: 14px 24px;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 0 #bd2304; letter-spacing: 1px;
+}
+.topbar { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+.pill {
+  background: white; border-radius: 50px; padding: 8px 22px;
+  font-size: 16px; font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08); color: #444;
+  display: flex; align-items: center; gap: 6px;
+}
+.pill span { font-family: 'Fredoka One', cursive; font-size: 22px; color: #FF6B9D; }
+#game {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px; margin-bottom: 28px;
+}
+@media(max-width:560px){ #game { grid-template-columns: repeat(2,1fr); } }
+.obj-card {
+  background: white; border-radius: 24px;
+  padding: 16px 12px 14px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; cursor: default;
+  border: 3px solid transparent;
+  transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+  min-height: 160px;
+}
+.obj-card.drag-over {
+  border-color: #00C9A7;
+  box-shadow: 0 0 0 5px #b2f5ea;
+  transform: scale(1.04);
+}
+.obj-card.correct-flash { animation: cPop 0.45s ease; border-color: #00C9A7; }
+.obj-card.wrong-flash   { animation: cShake 0.4s ease; border-color: #FF5757; }
+@keyframes cPop   { 0%,100%{transform:scale(1)} 45%{transform:scale(1.08)} }
+@keyframes cShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px)} 75%{transform:translateX(9px)} }
+.card-top { position:absolute; top:0;left:0;right:0; height:7px; border-radius:21px 21px 0 0; }
+.obj-emoji {
+  font-size: clamp(52px,10vw,76px);
+  line-height: 1; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.obj-emoji img {
+  width: 100px; height: 100px; object-fit: contain; pointer-events: none;
+}
+.placed-letter {
+  position: absolute; top: 10px; right: 10px;
+  font-family: 'Fredoka One', cursive; font-size: 28px;
+  width: 48px; height: 48px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  color: white; box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+  animation: land 0.35s cubic-bezier(.17,.67,.35,1.5);
+  z-index: 3;
+}
+@keyframes land {
+  from { transform: scale(0.4) rotate(-15deg); opacity:0; }
+  to   { transform: scale(1) rotate(0deg);    opacity:1; }
+}
+.obj-label { display: none; }
+.obj-label.solved {
+  display: block; font-family: 'Fredoka One', cursive;
+  font-size: 14px; color: #00C9A7; text-align: center;
+}
+.check { position:absolute; bottom:8px; left:10px; font-size:20px; }
+.tray-wrap {
+  background: white; border-radius: 24px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.07);
+}
+.tray-title {
+  font-family:'Fredoka One',cursive; font-size:17px; color:#aaa;
+  text-align:center; margin-bottom:14px;
+}
+#tray {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  justify-content: center; min-height: 72px; align-items: center;
+}
+.chip {
+  width: 62px; height: 62px; border-radius: 17px;
+  font-family: 'Fredoka One', cursive; font-size: 30px;
+  color: white; display: flex; align-items: center; justify-content: center;
+  cursor: grab; user-select: none; touch-action: none;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.18);
+  transition: transform 0.12s, box-shadow 0.12s, opacity 0.25s;
+}
+.chip:hover  { transform: translateY(-4px) scale(1.1); }
+.chip.dragging { opacity:0.2; pointer-events:none; }
+.chip.gone     { opacity:0; pointer-events:none; transform:scale(0.3); transition: opacity 0.2s, transform 0.2s; }
+@keyframes wrongBounce { 0%,100%{transform:scale(1)} 40%{transform:scale(1.2) rotate(5deg)} }
+.chip.wrong-anim { animation: wrongBounce 0.3s ease; }
+.ck0{background:#FF6B9D;box-shadow:0 5px 0 #b8255a;}
+.ck1{background:#FF9A3C;box-shadow:0 5px 0 #b85800;}
+.ck2{background:#FFD93D;color:#8a5800;box-shadow:0 5px 0 #a07800;}
+.ck3{background:#00C9A7;box-shadow:0 5px 0 #008a72;}
+.ck4{background:#4DA8FF;box-shadow:0 5px 0 #1a6fbb;}
+.ck5{background:#C77DFF;box-shadow:0 5px 0 #8033bb;}
+.ck6{background:#FF5757;box-shadow:0 5px 0 #bb1414;}
+.ck7{background:#43C6AC;box-shadow:0 5px 0 #1a8a72;}
+.ck8{background:#F7971E;color:#7a3800;box-shadow:0 5px 0 #a05800;}
+.ck9{background:#9b59b6;box-shadow:0 5px 0 #6c3483;}
+#next-btn {
+  display:none; margin:20px auto 0;
+  padding:15px 44px;
+  font-family:'Fredoka One',cursive; font-size:20px; color:white;
+  background:linear-gradient(135deg,#00C9A7,#4DA8FF);
+  border:none; border-radius:50px;
+  box-shadow:0 6px 0 #006f8a; cursor:pointer;
+}
+#win {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(255,255,255,0.93);
+  flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; text-align:center; padding:24px;
+}
+#win.show { display:flex; }
+#win h2 { font-family:'Fredoka One',cursive; font-size:clamp(34px,7vw,54px); color:#FF6B9D; }
+#play-again {
+  margin-top:10px; padding:15px 44px;
+  font-family:'Fredoka One',cursive; font-size:21px; color:white;
+  background:linear-gradient(135deg,#FF6B9D,#FF9A3C);
+  border:none; border-radius:50px;
+  box-shadow:0 6px 0 #c94e00; cursor:pointer;
+}
+#ccanvas{position:fixed;inset:0;pointer-events:none;z-index:201;}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1> Letter Match!</h1>
+  <div class="topbar">
+    <div class="pill">Score: <span id="sc">0</span></div>
+    <div class="pill"> <span id="prog">0/0</span></div>
+    <div class="pill"> Round <span id="rnd">1</span></div>
+  </div>
+  <div id="game"></div>
+  <div class="tray-wrap">
+    <div class="tray-title"> Drag the letter onto its picture!</div>
+    <div id="tray"></div>
+  </div>
+  <div style="text-align:center"><button id="next-btn" onclick="nextRound()">Next Round</button></div>
+</div>
+<div id="win">
+  <div style="font-size:54px">🎉🏆🎉</div>
+  <h2>Amazing!</h2>
+  <p id="win-msg"></p>
+  <button id="play-again" onclick="startGame()">Play Again! 🔄</button>
+</div>
+<canvas id="ccanvas"></canvas>
+
+<script>
+const ALL=[
+  {e:'🍎',l:'A'},{e:'🐻',l:'B'},{e:'🐱',l:'C'},{e:'🐶',l:'D'},
+  {e:'🥚',l:'E'},{e:'🐟',l:'F'},{e:'🍇',l:'G'},{e:'🏠',l:'H'},
+  {e:'🍦',l:'I'},{e:'🦘',l:'J'},{e:'🪁',l:'K'},{e:'🦁',l:'L'},
+  {e:'🌙',l:'M'},{e:'🧑🏿‍🦱',l:'N'},{e:'🐙',l:'O'},{e:'🐧',l:'P'},
+  {e:'👸',l:'Q'},{e:'🐇',l:'R'},{e:'⭐',l:'S'},{e:'images/tripplet5-removebg-preview.png',l:'T',isImg:true},
+  {e:'☂️',l:'U'},{e:'🎻',l:'V'},{e:'🐳',l:'W'},{e:'🎸',l:'X'},
+  {e:'🧶',l:'Y'},{e:'🦓',l:'Z'},
+];
+
+const ACCENTS=['#FF6B9D','#FF9A3C','#FFD93D','#00C9A7','#4DA8FF','#C77DFF','#FF5757','#43C6AC','#F7971E','#9b59b6'];
+const CHIPMAP ={ck0:'#FF6B9D',ck1:'#FF9A3C',ck2:'#FFD93D',ck3:'#00C9A7',ck4:'#4DA8FF',ck5:'#C77DFF',ck6:'#FF5757',ck7:'#43C6AC',ck8:'#F7971E',ck9:'#9b59b6'};
+
+let round=1,score=0,matched=0,total=0,mistakes=0;
+let current=[],dragLetter=null,dragChip=null;
+let tChip=null,tLetter=null,tClone=null;
+
+const $=id=>document.getElementById(id);
+const shuffle=a=>[...a].sort(()=>Math.random()-0.5);
+const chipColor=chip=>{const k=[...chip.classList].find(c=>c.startsWith('ck'));return CHIPMAP[k]||'#FF6B9D';};
+
+function startGame(){ round=1;score=0;mistakes=0; $('win').classList.remove('show'); nextRound(); }
+
+function nextRound(){
+  matched=0; current=shuffle(ALL).slice(0,6); total=current.length;
+  $('next-btn').style.display='none';
+  $('rnd').textContent=round;
+  updateHUD(); render();
+}
+
+function render(){
+  const game=$('game'), tray=$('tray');
+  game.innerHTML=''; tray.innerHTML='';
+
+  current.forEach((item,i)=>{
+    const acc=ACCENTS[i%ACCENTS.length];
+    const card=document.createElement('div');
+    card.className='obj-card';
+    card.dataset.idx=i;
+    
+    const media = item.isImg ? `<img src="${item.e}">` : item.e;
+    
+    card.innerHTML=`<div class="card-top" style="background:${acc}"></div>
+      <div class="obj-emoji">${media}</div>
+      <div class="obj-label" id="lbl-${i}">Drop <b>${item.l}</b> here!</div>`;
+
+    card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('drag-over');});
+    card.addEventListener('dragleave',()=>card.classList.remove('drag-over'));
+    card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('drag-over');drop(card,item,i);});
+    game.appendChild(card);
+  });
+
+  shuffle(current.map(it=>it.l)).forEach((l,i)=>{
+    const chip=document.createElement('div');
+    const clsKey='ck'+(i%10);
+    chip.className=`chip ${clsKey}`;
+    chip.textContent=l; chip.dataset.letter=l; chip.id='chip-'+l;
+    chip.draggable=true;
+    chip.addEventListener('dragstart',e=>{
+      dragLetter=l; dragChip=chip;
+      setTimeout(()=>chip.classList.add('dragging'),0);
+    });
+    chip.addEventListener('dragend',()=>chip.classList.remove('dragging'));
+    chip.addEventListener('touchstart',tStart,{passive:false});
+    tray.appendChild(chip);
+  });
+}
+
+function drop(card,item,idx){
+  if(card.classList.contains('solved')||!dragLetter) return;
+  if(dragLetter===item.l){
+    card.classList.add('solved','correct-flash');
+    const pl=document.createElement('div');
+    pl.className='placed-letter';
+    pl.textContent=item.l;
+    pl.style.background=chipColor(dragChip);
+    card.appendChild(pl);
+    $('lbl-'+idx).textContent=item.l+' ✔';
+    $('lbl-'+idx).className='obj-label solved';
+    dragChip.classList.add('gone');
+    score+=10; matched++; updateHUD();
+    if(matched===total) setTimeout(()=>{ round++; round>5?showWin():($('next-btn').style.display='block'); },700);
+  } else {
+    card.classList.add('wrong-flash');
+    setTimeout(()=>card.classList.remove('wrong-flash'),450);
+    score=Math.max(0,score-3); mistakes++; updateHUD();
+    dragChip.classList.add('wrong-anim');
+    setTimeout(()=>dragChip.classList.remove('wrong-anim'),350);
+  }
+  dragLetter=null; dragChip=null;
+}
+
+function updateHUD(){
+  $('sc').textContent=score;
+  $('prog').textContent=matched+'/'+total;
+}
+
+function tStart(e){
+  e.preventDefault();
+  tChip=e.currentTarget; tLetter=tChip.dataset.letter;
+  const t=e.touches[0];
+  tClone=tChip.cloneNode(true);
+  tClone.style.cssText=`position:fixed;z-index:999;pointer-events:none;opacity:0.9;left:${t.clientX-31}px;top:${t.clientY-31}px;`;
+  document.body.appendChild(tClone);
+  tChip.style.opacity='0.2';
+  document.addEventListener('touchmove',tMove,{passive:false});
+  document.addEventListener('touchend',tEnd);
+}
+function tMove(e){
+  const t=e.touches[0];
+  if(tClone){tClone.style.left=(t.clientX-31)+'px';tClone.style.top=(t.clientY-31)+'px';}
+  document.querySelectorAll('.obj-card:not(.solved)').forEach(c=>{
+    const r=c.getBoundingClientRect();
+    c.classList.toggle('drag-over',t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom);
+  });
+}
+function tEnd(e){
+  document.removeEventListener('touchmove',tMove);
+  document.removeEventListener('touchend',tEnd);
+  if(tClone){tClone.remove();tClone=null;}
+  if(tChip) tChip.style.opacity='';
+  const t=e.changedTouches[0];
+  document.querySelectorAll('.obj-card:not(.solved)').forEach(c=>{
+    const r=c.getBoundingClientRect();
+    if(t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom){
+      dragLetter=tLetter; dragChip=tChip;
+      drop(c,current[parseInt(c.dataset.idx)],parseInt(c.dataset.idx));
+    }
+  });
+}
+
+function showWin(){
+  $('win-msg').textContent=mistakes===0?'Perfect!':`Finished with ${mistakes} mistakes!`;
+  $('win').classList.add('show');
+  confetti();
+}
+
+const cvs=$('ccanvas'),cctx=cvs.getContext('2d');
+let cp=[],craf=null;
+function confetti(){
+  cvs.width=innerWidth;cvs.height=innerHeight;cp=[];
+  for(let i=0;i<100;i++) cp.push({x:Math.random()*cvs.width,y:-20,w:8,h:6,col:ACCENTS[i%10],rot:Math.random()*360,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,vr:Math.random()*10});
+  tick();
+}
+function tick(){
+  cctx.clearRect(0,0,cvs.width,cvs.height);
+  let alive=false;
+  cp.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr; if(p.y<cvs.height)alive=true;
+    cctx.save();cctx.translate(p.x,p.y);cctx.rotate(p.rot*Math.PI/180);
+    cctx.fillStyle=p.col;cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cctx.restore();});
+  if(alive)requestAnimationFrame(tick);
+}
+
+startGame();
+</script>
+</body>
+</html>
